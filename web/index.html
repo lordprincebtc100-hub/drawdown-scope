@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>DrawdownScope</title
+  ><link rel="stylesheet" href="style.css" />
+  <script type="module" src="app.js"></script>
+  <main>
+    <header>
+      <strong>◩　DrawdownScope</strong><small>●　Local processing</small>
+    </header>
+    <h1>Locate the worst cumulative loss within a fixed holding horizon.</h1>
+    <article>
+      <form autocomplete="off">
+        <label for="data"
+          >Signed changes in cents, in chronological order</label
+        >
+        <p>Paste a JSON array · up to 1 million entries</p>
+        <textarea
+          id="data"
+          required
+          maxlength="32000000"
+          spellcheck="false"
+          placeholder="[500,-200,-450,300,-100]"
+        ></textarea>
+        <label
+          >Maximum periods<input
+            type="number"
+            id="parameter"
+            value="30"
+            min="1"
+            max="2147483647"
+            required
+        /></label>
+        <button>Analyze →</button> <button type="reset">Clear</button>
+      </form>
+      <section>
+        <h2>Report</h2>
+        <output role="status">Waiting for input</output>
+        <dl></dl>
+        <a download="drawdown-scope.json" hidden>Download JSON ↓</a>
+      </section>
+    </article>
+    <details>
+      <summary>Method · Monotonic prefix queue</summary>
+      <p>
+        For each exclusive end subtract the current prefix from the largest
+        eligible earlier prefix. Expire old candidates and remove strictly
+        smaller tails since a later larger value dominates for every future end.
+        Preserve equal prefixes for earliest start and keep first end on ties.
+        No loss returns the empty interval at zero. Each index enters and exits
+        at most once. O(n) time and O(n) preallocated storage trade memory for
+        predictable allocation. This is absolute loss in cents, without
+        compounding or cash-flow adjustment.
+      </p>
+    </details>
+  </main>
+</html>

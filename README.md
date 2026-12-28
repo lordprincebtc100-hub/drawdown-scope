@@ -1,0 +1,67 @@
+# DrawdownScope
+
+Locate the worst cumulative loss within a fixed holding horizon. This local web application and strict TypeScript library use monotonic prefix queue. The browser processes each batch in a dedicated worker. No server, API credentials or runtime packages are required.
+
+## Quickstart
+
+Install Node.js 24 and run from the repository root.
+
+```sh
+npm ci
+npm test
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open http://127.0.0.1:8080 in a modern browser. On Windows use `py -3` for Python. Paste `[500,-200,-450,300,-100]` and choose **Analyze** with default settings. Expect `{"lossCents": 650, "start": 1, "end": 3}`. Download the report as JSON or clear the form.
+
+## Contract
+
+Signed changes in cents, in chronological order. Each signed change must be an integer between −9 billion and 9 billion cents to keep cumulative arithmetic exact. Maximum periods defaults to 30. Use an integer from 1 through 2,147,483,647. Supply 1 through 1,000,000 entries and at most 32 million characters to the text interface. Send integer literals without decimals or exponents. JSON numbers are parsed as IEEE 754 doubles before validation.
+
+For each exclusive end subtract the current prefix from the largest eligible earlier prefix. Expire old candidates and remove strictly smaller tails since a later larger value dominates for every future end. Preserve equal prefixes for earliest start and keep first end on ties. No loss returns the empty interval at zero. Each index enters and exits at most once. O(n) time and O(n) preallocated storage trade memory for predictable allocation. This is absolute loss in cents, without compounding or cash-flow adjustment.
+
+## Integration
+
+```js
+import { analyze } from "./dist/engine.js"
+console.log(analyze([500,-200,-450,300,-100]))
+```
+
+Use `run(text)` for JSON. Invalid inputs throw synchronously. Both functions leave caller arrays unchanged. Use `npm run build` before importing. The package exports the engine and its declarations.
+
+**Batch pipeline** — feed a single JSON array from an export job. The optional argument overrides the default parameter where applicable.
+
+```sh
+node examples/batch.mjs < batch.json > report.json
+```
+
+**Observability pipeline** — extract `changeCents` from each newline-delimited JSON record and emit Prometheus text samples at default settings. Use one independent batch per invocation. Stage the output in a temporary file and rename on success for a node_exporter textfile collector.
+
+```sh
+node examples/telemetry.mjs < events.ndjson > report.tmp && mv report.tmp report.prom
+```
+
+Example events.ndjson
+
+```jsonl
+{"changeCents": 500}
+{"changeCents": -200}
+{"changeCents": -450}
+{"changeCents": 300}
+{"changeCents": -100}
+```
+
+## Benchmark
+
+Run `npm run bench`. This snapshot uses 50,000 synthetic observations, seed 17, default settings, five warmups and 31 timed calls per isolated Node process. Throughput uses median time. Peak resident memory includes the runtime, input generation and warmups. The engine validates input while the independent reference assumes valid data. Parsing and rendering are excluded. Hardware and scheduler load affect these numbers.
+
+v24.22.3 linux x64 INTEL(R) XEON(R) PLATINUM 8573C
+
+| Method | Median ms | p95 ms | Rows/s | Peak RSS MiB |
+|---|---:|---:|---:|---:|
+| Monotonic prefix queue | 14.207 | 56.815 | 3519431 | 54.4 |
+| Bounded exhaustive scan | 27.918 | 88.525 | 1790970 | 34.3 |
+
+## Deployment and maintenance
+
+Run `npm run build` and publish only `dist/` on an HTTPS static host with JavaScript MIME types and module workers enabled. For GitHub Pages select GitHub Actions as the source, then manually dispatch **Verify and deploy** on main. Pushes and pull requests run validation. Deployment requires all three operating systems to pass. See [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md) and [MIT license](LICENSE).
