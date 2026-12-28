@@ -1,0 +1,43 @@
+function integer(x) {
+    return (typeof x === "number" &&
+        Number.isSafeInteger(x) &&
+        Math.abs(x) <= 9000000000);
+}
+function validRow(v) {
+    return integer(v);
+}
+export function analyze(a, k = 30) {
+    if (!Array.isArray(a) || a.length === 0 || a.length > 1000000)
+        throw new RangeError("Provide 1 to 1,000,000 observations");
+    if (!Number.isSafeInteger(k) || k < 1 || k > 2147483647)
+        throw new RangeError("Parameter must be an integer from 1 to 2147483647");
+    for (let i = 0; i < a.length; i++)
+        if (!validRow(a[i]))
+            throw new TypeError("Invalid observation at index " + i);
+    // Monotonic prefix queue
+    const prefix = new Float64Array(a.length + 1), queue = new Uint32Array(a.length + 1);
+    let head = 0, tail = 1, lossCents = 0, start = 0, end = 0;
+    for (let i = 1; i <= a.length; i++) {
+        prefix[i] = prefix[i - 1] + a[i - 1];
+        while (queue[head] < i - k)
+            head++;
+        const best = queue[head], loss = prefix[best] - prefix[i];
+        if (loss > lossCents) {
+            lossCents = loss;
+            start = best;
+            end = i;
+        }
+        while (tail > head && prefix[queue[tail - 1]] < prefix[i])
+            tail--;
+        queue[tail++] = i;
+    }
+    return { lossCents, start, end };
+}
+export function run(text, parameter) {
+    if (text.length > 32000000)
+        throw new RangeError("Input exceeds 32 million characters");
+    const values = JSON.parse(text);
+    if (!Array.isArray(values))
+        throw new TypeError("Expected a JSON array");
+    return analyze(values, parameter);
+}
