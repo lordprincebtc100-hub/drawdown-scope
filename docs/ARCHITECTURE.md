@@ -1,4 +1,4 @@
-# DrawdownScope architecture
+# Largest Loss Finder architecture
 
 ## Decision and invariant
 

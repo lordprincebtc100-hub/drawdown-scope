@@ -7,20 +7,47 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
   />
-  <title>DrawdownScope</title
+  <title>Largest Loss Finder</title
   ><link rel="stylesheet" href="style.css" />
   <script type="module" src="app.js"></script>
   <main>
     <header>
-      <strong>◩　DrawdownScope</strong><small>●　Local processing</small>
+      <strong>◩　Largest Loss Finder</strong><small>●　Local processing</small>
     </header>
-    <h1>Locate the worst cumulative loss within a fixed holding horizon.</h1>
+    <h1>Which stretch of time lost the most money?</h1>
+    <p>
+      A shop can have a profitable month and still suffer several difficult days
+      in a row. This tool finds the biggest combined loss over a run of
+      consecutive days, weeks or other equal periods.
+    </p>
+    <details>
+      <summary>How it works and an example</summary>
+      <p>
+        Enter one change in cents for each period, oldest first. Use a minus
+        sign for a loss. The tool keeps a running total. At each step it looks
+        back for the highest earlier total within your time limit and measures
+        how far the total has fallen.
+      </p>
+      <code> [500,-200,-450,300,-100] </code>
+      <p>
+        Set maximum periods to 2. Treat each entry as one day. Select Analyze.
+      </p>
+      <p>
+        Loss Cents is 650. Days two and three lost $2.00 and $4.50, adding up to
+        $6.50. Start is 1 because counting begins at zero. End is 3 because the
+        first entry after the loss is excluded.
+      </p>
+      <p>
+        The limit is a maximum, so a single day can win. This measures a past
+        cash loss in cents. It cannot predict future losses.
+      </p>
+    </details>
     <article>
       <form autocomplete="off">
         <label for="data"
           >Signed changes in cents, in chronological order</label
         >
-        <p>Paste a JSON array · up to 1 million entries</p>
+        <p>Paste a list like the example below, including the brackets.</p>
         <textarea
           id="data"
           required
@@ -43,7 +70,7 @@
         <h2>Report</h2>
         <output role="status">Waiting for input</output>
         <dl></dl>
-        <a download="drawdown-scope.json" hidden>Download JSON ↓</a>
+        <a download="largest-loss-finder.json" hidden>Download JSON ↓</a>
       </section>
     </article>
     <details>

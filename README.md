@@ -1,8 +1,30 @@
-# DrawdownScope
+# Largest Loss Finder
 
-Locate the worst cumulative loss within a fixed holding horizon. This local web application and strict TypeScript library use monotonic prefix queue. The browser processes each batch in a dedicated worker. No server, API credentials or runtime packages are required.
+[Open the calculator](https://lordprincebtc100-hub.github.io/drawdown-scope/) · [Technical design](docs/ARCHITECTURE.md)
 
-## Quickstart
+## Which stretch of time lost the most money?
+
+A shop can have a profitable month and still suffer several difficult days in a row. This tool finds the biggest combined loss over a run of consecutive days, weeks or other equal periods.
+
+## How it works
+
+Enter one change in cents for each period, oldest first. Use a minus sign for a loss. The tool keeps a running total. At each step it looks back for the highest earlier total within your time limit and measures how far the total has fallen.
+
+## Try it in your browser
+
+1. Copy `[500,-200,-450,300,-100]` into the box, including the square brackets.
+2. Set maximum periods to 2. Treat each entry as one day.
+3. Select **Analyze**. Your browser does the calculation on your device.
+
+**Reading the report** — Loss Cents is 650. Days two and three lost $2.00 and $4.50, adding up to $6.50. Start is 1 because counting begins at zero. End is 3 because the first entry after the loss is excluded.
+
+The limit is a maximum, so a single day can win. This measures a past cash loss in cents. It cannot predict future losses.
+
+Choose **Download JSON** to save a copy of the results as a text file, or **Clear** to start again.
+
+---
+
+## Developer quickstart
 
 Install Node.js 24 and run from the repository root.
 
