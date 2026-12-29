@@ -97,3 +97,7 @@ Run `npm run build` and publish only `dist/` on an HTTPS static host with JavaSc
 ## Release and privacy
 
 Historical cash changes cannot predict investment performance. See the [deployment, data handling and recovery checklist](RELEASE.md).
+
+## Operational report
+
+Mean loss is the net loss divided by periods in the worst run. With no loss, duration and mean loss are zero. Use equally spaced periods in a single currency. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.

@@ -33,7 +33,7 @@ export function analyze(a, k = 30) {
     }
     return { lossCents, start, end };
 }
-export function run(text, parameter) {
+function parseBatch(text) {
     if (text.length > 32000000)
         throw new RangeError("Input exceeds 32 million characters");
     // Reject lossy coercions such as 1e-400 becoming zero or a fraction
@@ -43,5 +43,15 @@ export function run(text, parameter) {
     const values = JSON.parse(text);
     if (!Array.isArray(values))
         throw new TypeError("Expected a JSON array");
-    return analyze(values, parameter);
+    return values;
+}
+export function run(text, parameter) {
+    return analyze(parseBatch(text), parameter);
+}
+// Keep the core API stable while making the browser export self-describing.
+export function operationalReport(text, parameter) {
+    const values = parseBatch(text);
+    const report = analyze(values, parameter);
+    const count = values.length;
+    return { ...report, observations: count, maxPeriods: parameter, lossPeriods: report.end - report.start, meanLossCentsPerPeriod: report.lossCents / Math.max(1, report.end - report.start) };
 }

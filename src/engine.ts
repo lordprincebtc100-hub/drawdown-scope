@@ -46,7 +46,7 @@ export function analyze(a: readonly Observation[], k = 30) {
   return { lossCents, start, end };
 }
 export type Report = ReturnType<typeof analyze>;
-export function run(text: string, parameter?: number): Report {
+function parseBatch(text: string) {
   if (text.length > 32000000)
     throw new RangeError("Input exceeds 32 million characters");
   // Reject lossy coercions such as 1e-400 becoming zero or a fraction
@@ -55,5 +55,17 @@ export function run(text: string, parameter?: number): Report {
     throw new TypeError("Use whole numbers without decimals or exponents.");
   const values: unknown = JSON.parse(text);
   if (!Array.isArray(values)) throw new TypeError("Expected a JSON array");
-  return analyze(values, parameter);
+  return values;
+}
+
+export function run(text: string, parameter?: number): Report {
+  return analyze(parseBatch(text), parameter);
+}
+
+// Keep the core API stable while making the browser export self-describing.
+export function operationalReport(text: string, parameter: number) {
+  const values = parseBatch(text);
+  const report = analyze(values, parameter);
+  const count = values.length;
+  return { ...report, observations: count, maxPeriods: parameter, lossPeriods: report.end - report.start, meanLossCentsPerPeriod: report.lossCents / Math.max(1, report.end - report.start) };
 }
