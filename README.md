@@ -24,6 +24,29 @@ Choose **Download JSON** to save a copy of the results as a text file, or **Clea
 
 ---
 
+## Cash reserve stress scenario (optional)
+
+A shop owner can repeat past daily cash changes against a hypothetical opening
+balance and a minimum cash floor, instead of considering absolute rolling loss
+alone. Enter opening cash 500 cents, minimum reserve 200 cents and signed
+changes `[-300,-100,90]`. Closing balances are 200, 100 and 190 cents; the
+lowest balance is 100 at close 2. The first breach is close 2 and two closes
+are below the floor. Another 100 opening cents would have met the floor through
+this **historical replay**. Max-period loss is still calculated separately:
+with a one-period window it is 300 cents, while the reserve scenario uses the
+entire series.
+
+Leave opening cash blank to keep the old report shape. Both optional scenario
+inputs use nonnegative integer cents, with a 9 billion cent cap; blank floor
+defaults to zero. Period 0 refers to the opening balance and period n is the
+closing balance after n entries. A no-breach first period is represented by
+JSON null and displayed as None. Exactly meeting the floor is not a breach.
+The JSON report includes the opening and floor assumptions, closing and lowest
+cash, lowest period, first breach and closing-balance breach count, and extra
+opening cash. All calculations are in the browser, with no uploads or account
+connections. This is neither a prediction nor financial/investment advice,
+and absolute cash loss in cents is not percentage market drawdown.
+
 ## Holding period sensitivity
 
 Two consecutive losses of 500 and 400 cents produce a worst loss of 500 cents over one period and 900 over two. State the window whenever reporting the result.
@@ -100,4 +123,4 @@ Historical cash changes cannot predict investment performance. See the [deployme
 
 ## Operational report
 
-Mean loss is the net loss divided by periods in the worst run. With no loss, duration and mean loss are zero. Use equally spaced periods in a single currency. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.
+Mean loss is the net loss divided by periods in the worst run. With no loss, duration and mean loss are zero. Use equally spaced periods in a single currency. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape. The optional third argument to `operationalReport(text, maximumPeriods, { openingCents, floorCents })` adds the historical reserve scenario without changing existing report values.

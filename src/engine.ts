@@ -62,10 +62,51 @@ export function run(text: string, parameter?: number): Report {
   return analyze(parseBatch(text), parameter);
 }
 
-// Keep the core API stable while making the browser export self-describing.
-export function operationalReport(text: string, parameter: number) {
+export interface ReserveScenario {
+  openingCents: number;
+  floorCents: number;
+}
+
+// A historical cash scenario, separate from absolute peak-to-trough loss.
+// Period 0 is opening cash; period i is closing cash after i changes.
+function replayReserve(values: readonly Observation[], reserve: ReserveScenario) {
+  const { openingCents, floorCents } = reserve;
+  if (!integer(openingCents) || openingCents < 0 ||
+      !integer(floorCents) || floorCents < 0)
+    throw new RangeError("Opening cash and reserve floor must be whole cents from 0 to 9 billion");
+  let balance = openingCents,
+    minimum = openingCents,
+    minimumPeriod = 0,
+    firstBreach: number | null = balance < floorCents ? 0 : null,
+    closesBelowFloor = 0;
+  for (let i = 0; i < values.length; i++) {
+    balance += values[i]!;
+    if (balance < minimum) {
+      minimum = balance;
+      minimumPeriod = i + 1;
+    }
+    if (balance < floorCents) {
+      closesBelowFloor++;
+      if (firstBreach === null) firstBreach = i + 1;
+    }
+  }
+  return {
+    openingCashCents: openingCents,
+    reserveFloorCents: floorCents,
+    closingCashCents: balance,
+    lowestCashCents: minimum,
+    lowestCashPeriod: minimumPeriod,
+    firstBelowFloorPeriod: firstBreach,
+    closesBelowFloor,
+    extraOpeningCashCents: Math.max(0, floorCents - minimum),
+  };
+}
+
+// Keep the core API and receipt shape stable for callers without a scenario.
+export function operationalReport(text: string, parameter: number, reserve?: ReserveScenario) {
   const values = parseBatch(text);
   const report = analyze(values, parameter);
   const count = values.length;
-  return { ...report, observations: count, maxPeriods: parameter, lossPeriods: report.end - report.start, meanLossCentsPerPeriod: report.lossCents / Math.max(1, report.end - report.start) };
+  const base = { ...report, observations: count, maxPeriods: parameter, lossPeriods: report.end - report.start, meanLossCentsPerPeriod: report.lossCents / Math.max(1, report.end - report.start) };
+  return reserve === undefined ? base : { ...base, ...replayReserve(values, reserve) };
 }

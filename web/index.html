@@ -69,6 +69,17 @@
             max="2147483647"
             required
         /></label>
+        <label for="opening">Opening cash in cents (optional)</label>
+        <input type="number" id="opening" min="0" max="9000000000" step="1"
+          placeholder="1000" aria-describedby="reserve-help" />
+        <label for="floor">Reserve floor in cents</label>
+        <input type="number" id="floor" value="0" min="0" max="9000000000" step="1"
+          aria-describedby="reserve-help" />
+        <p id="reserve-help">
+          Replay the same changes against opening cash and a chosen floor. For
+          example, opening cash 500, floor 200, changes [-300,-100,90] need 100
+          extra opening cents to meet the floor throughout this scenario.
+        </p>
         <button>Analyze →</button> <button type="reset">Clear</button>
       </form>
       <section>
@@ -76,6 +87,12 @@
         <output role="status">Waiting for input</output>
         <dl></dl>
         <p>Mean loss is the net loss divided by periods in the worst run. With no loss, duration and mean loss are zero. Use equally spaced periods in a single currency.</p>
+        <p>In the optional reserve scenario, period 0 is opening cash; period 1 is
+          the first closing balance. No breach displays None. Closing balances
+          exactly at the floor meet it. Extra opening cash is the historical
+          shortfall needed to meet the chosen floor at opening and every close,
+          independent of the maximum-loss window. It is not a forecast,
+          funding recommendation or percentage market drawdown.</p>
         <a download="largest-loss-finder.json" hidden>Download JSON ↓</a>
       </section>
     </article>

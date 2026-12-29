@@ -2,6 +2,8 @@ import type { Reply, RequestData } from "./worker.js";
 const form = document.querySelector("form")!,
   input = document.querySelector("textarea")!,
   parameter = document.querySelector<HTMLInputElement>("#parameter")!,
+  opening = document.querySelector<HTMLInputElement>("#opening")!,
+  floor = document.querySelector<HTMLInputElement>("#floor")!,
   status = document.querySelector("output")!,
   results = document.querySelector("dl")!,
   download = document.querySelector<HTMLAnchorElement>("a")!;
@@ -23,6 +25,10 @@ form.onreset = clear;
 form.onsubmit = (e) => {
   e.preventDefault();
   clear();
+  if (opening.value === "" && floor.value !== "" && floor.valueAsNumber !== 0) {
+    status.textContent = "Enter opening cash to use a reserve floor.";
+    return;
+  }
   status.textContent = "Calculating…";
   try {
     const job = new Worker(new URL("./worker.js", import.meta.url), {
@@ -52,7 +58,7 @@ form.onsubmit = (e) => {
         const term = document.createElement("dt"),
           metric = document.createElement("dd");
         term.textContent = key.replace(/([A-Z])/g, " $1");
-        metric.textContent = value.toLocaleString(undefined, { maximumSignificantDigits: 16 });
+        metric.textContent = value === null ? "None" : value.toLocaleString(undefined, { maximumSignificantDigits: 16 });
         results.append(term, metric);
       }
       download.href = URL.createObjectURL(
@@ -65,6 +71,12 @@ form.onsubmit = (e) => {
     worker.postMessage({
       text: input.value,
       parameter: parameter.valueAsNumber,
+      ...(opening.value ? {
+        reserve: {
+          openingCents: opening.valueAsNumber,
+          floorCents: floor.value ? floor.valueAsNumber : 0,
+        },
+      } : {}),
     } satisfies RequestData);
   } catch {
     clear();
