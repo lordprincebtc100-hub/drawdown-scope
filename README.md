@@ -24,6 +24,12 @@ Choose **Download JSON** to save a copy of the results as a text file, or **Clea
 
 ---
 
+## Holding period sensitivity
+
+Two consecutive losses of 500 and 400 cents produce a worst loss of 500 cents over one period and 900 over two. State the window whenever reporting the result.
+
+[Calculation](src/engine.ts) · [Regression test](tests/check.mjs) · [Related work: Weekly Cash Flow](https://github.com/lordprincebtc100-hub/weekly-cash-flow) · [Portfolio](https://github.com/lordprincebtc100-hub/data-analysis-portfolio)
+
 ## Developer quickstart
 
 Install Node.js 24 and run from the repository root.

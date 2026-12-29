@@ -112,3 +112,9 @@ test("reject decimal and exponent coercion", () => {
   for (const s of ["[1e-400]", "[9007199254740990.1]"])
     assert.throws(() => run(s), /whole numbers/);
 });
+
+test("Holding period sensitivity", () => {
+  const series = [-500, -400, 100];
+  assert.equal(analyze(series, 1).lossCents, 500);
+  assert.equal(analyze(series, 2).lossCents, 900);
+});
