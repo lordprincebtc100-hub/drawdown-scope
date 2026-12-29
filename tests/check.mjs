@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyze, run } from "../dist/engine.js";
+import { analyze, run, operationalReport } from "../dist/engine.js";
 import { generate, reference } from "../benchmarks/reference.mjs";
 const sample = [500, -200, -450, 300, -100];
 test("input contract", () => {
@@ -53,6 +53,10 @@ test("worker integration", async () => {
     }
     else assert.ok(result.error);
   }
+  let result;
+  globalThis.postMessage = (x) => (result = x);
+  self.onmessage({ data: { text: "[-300,-100,90]", parameter: 1, reserve: { openingCents: 500, floorCents: 200 } } });
+  assert.equal(result.report.extraOpeningCashCents, 100);
 });
 
 test("form lifecycle and download", async () => {
@@ -91,6 +95,17 @@ test("form lifecycle and download", async () => {
   assert.equal(active.message.parameter, 1);
   active.onmessage({ data: { report: analyze(sample, 1) } });
   assert.equal(nodes.get("a").hidden, false);
+  nodes.get("#opening").value = "";
+  nodes.get("#floor").value = "100";
+  nodes.get("#floor").valueAsNumber = 100;
+  submit();
+  assert.match(nodes.get("output").textContent, /Enter opening cash/);
+  nodes.get("#opening").value = "500";
+  nodes.get("#opening").valueAsNumber = 500;
+  submit();
+  assert.deepEqual(active.message.reserve, { openingCents: 500, floorCents: 100 });
+  active.onmessage({ data: { report: operationalReport("[50,-10]", 1, active.message.reserve) } });
+  assert.equal(nodes.get("a").hidden, false);
   form.onreset();
   assert.equal(nodes.get("a").hidden, true);
   submit();
@@ -128,4 +143,53 @@ test("operational report includes the decision context", async () => {
   const report = operationalReport("[-100,-200,400]", 2);
   assert.equal(report.meanLossCentsPerPeriod, 150);
   assert.throws(() => operationalReport("[1e-400]", 1));
+});
+
+
+test("cash reserve stress is a separate historical full-series scenario", () => {
+  const text = "[-300,-100,90]";
+  const result = operationalReport(text, 1, { openingCents: 500, floorCents: 200 });
+  assert.equal(result.lossCents, 300);
+  assert.equal(result.openingCashCents, 500);
+  assert.equal(result.reserveFloorCents, 200);
+  assert.equal(result.closingCashCents, 190);
+  assert.equal(result.lowestCashCents, 100);
+  assert.equal(result.lowestCashPeriod, 2);
+  assert.equal(result.firstBelowFloorPeriod, 2);
+  assert.equal(result.closesBelowFloor, 2);
+  assert.equal(result.extraOpeningCashCents, 100);
+  assert.equal(operationalReport(text, 3, { openingCents: 500, floorCents: 200 }).extraOpeningCashCents, 100);
+  assert.equal("openingCashCents" in operationalReport(text, 3), false);
+});
+
+test("reserve opening breach, exact floor, ties and negative cash", () => {
+  const opening = operationalReport("[20,10]", 2, { openingCents: 100, floorCents: 120 });
+  assert.equal(opening.firstBelowFloorPeriod, 0);
+  assert.equal(opening.lowestCashPeriod, 0);
+  assert.equal(opening.closesBelowFloor, 0);
+  assert.equal(opening.extraOpeningCashCents, 20);
+  const noBreach = operationalReport("[10,-10,0]", 2, { openingCents: 100, floorCents: 100 });
+  assert.equal(noBreach.firstBelowFloorPeriod, null);
+  assert.equal(noBreach.lowestCashPeriod, 0);
+  assert.equal(noBreach.extraOpeningCashCents, 0);
+  const negative = operationalReport("[-500,100]", 2, { openingCents: 0, floorCents: 100 });
+  assert.equal(negative.lowestCashCents, -500);
+  assert.equal(negative.closingCashCents, -400);
+  assert.equal(negative.closesBelowFloor, 2);
+  assert.equal(negative.extraOpeningCashCents, 600);
+});
+
+test("reserve scenario validates limits and whole cents", () => {
+  for (const reserve of [
+    { openingCents: -1, floorCents: 0 },
+    { openingCents: 0, floorCents: -1 },
+    { openingCents: 9000000001, floorCents: 0 },
+    { openingCents: 0, floorCents: 1.1 },
+    { openingCents: NaN, floorCents: 0 },
+    { openingCents: "100", floorCents: 0 },
+  ]) assert.throws(() => operationalReport("[0]", 1, reserve), /whole cents/);
+  assert.equal(
+    operationalReport("[-9000000000]", 1, {openingCents: 9000000000, floorCents: 9000000000}).extraOpeningCashCents,
+    9000000000
+  );
 });

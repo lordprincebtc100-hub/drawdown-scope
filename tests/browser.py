@@ -33,6 +33,26 @@ def check(browser, directory):
                 page.click("a[download]")
             report = json.loads(dl.value.path().read_text())
             assert len(report) == page.locator("dd").count()
+            if directory.name == "dist" and page.locator("#opening").count():
+                # Opening/floor entry updates the same local browser report and export.
+                page.fill("#opening", "500")
+                page.fill("#floor", "200")
+                page.fill("#parameter", "1")
+                page.fill("textarea", "[-300,-100,90]")
+                page.click("button:first-of-type")
+                page.get_by_text("Analysis complete", exact=True).wait_for()
+                with page.expect_download() as dl:
+                    page.click("a[download]")
+                report = json.loads(dl.value.path().read_text())
+                assert report["lossCents"] == 300
+                assert report["extraOpeningCashCents"] == 100
+                assert report["firstBelowFloorPeriod"] == 2
+                assert report["closesBelowFloor"] == 2
+                assert page.locator("dd").count() == len(report)
+                page.fill("textarea", "[0,10]")
+                page.click("button:first-of-type")
+                page.get_by_text("Analysis complete", exact=True).wait_for()
+                assert page.get_by_text("None", exact=True).count() == 1
         else:
             page.click(".primary")
             assert page.inner_text("[role=alert]")

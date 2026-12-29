@@ -1,7 +1,7 @@
 import { operationalReport } from "./engine.js";
-export function handle({ text, parameter }) {
+export function handle({ text, parameter, reserve }) {
     try {
-        return { report: operationalReport(text, parameter) };
+        return { report: operationalReport(text, parameter, reserve) };
     }
     catch (e) {
         return {
